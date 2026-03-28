@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import MessageBubble from './components/MessageBubble';
 import CarouselCard from './components/CarouselCard';
 import QuickReplies from './components/QuickReplies';
@@ -29,11 +29,14 @@ export default function App() {
     scrollToBottom();
   }, [items, isTyping]);
 
-  const addItem = useCallback((item) => {
+  const addItem = (item) => {
     setItems((prev) => [...prev, item]);
-  }, []);
+  };
 
-  const processFlow = useCallback(async (flowKey) => {
+  // Use a ref so processFlow can call itself recursively without circular deps
+  const processFlowRef = useRef(null);
+
+  const processFlow = async (flowKey) => {
     const step = FLOW[flowKey];
     if (!step) return;
 
@@ -68,15 +71,16 @@ export default function App() {
 
     // Continue to next step
     if (step.after) {
-      await processFlow(step.after);
+      await processFlowRef.current(step.after);
     } else if (step.quickReplies) {
       addItem(createItem('quickReplies', step.quickReplies));
       setIsDisabled(false);
     } else {
       setIsDisabled(false);
     }
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [addItem]);
+  };
+
+  processFlowRef.current = processFlow;
 
   const handleQuickReply = async (reply) => {
     // Remove the last quick replies from display
@@ -103,10 +107,13 @@ export default function App() {
     await processFlow(flowKey);
   };
 
-  // Start the greeting flow on mount
+  // Start the greeting flow on mount (guard prevents StrictMode double-invoke)
+  const hasInitialized = useRef(false);
   useEffect(() => {
-    processFlow('greeting');
-  }, [processFlow]);
+    if (hasInitialized.current) return;
+    hasInitialized.current = true;
+    processFlowRef.current('greeting');
+  }, []);
 
   return (
     <div className="min-h-screen flex items-center justify-center p-4">
