@@ -29,9 +29,9 @@ export default function App() {
     scrollToBottom();
   }, [items, isTyping]);
 
-  const addItem = (item) => {
+  const addItem = useCallback((item) => {
     setItems((prev) => [...prev, item]);
-  };
+  }, []);
 
   const processFlow = useCallback(async (flowKey) => {
     const step = FLOW[flowKey];
@@ -76,7 +76,7 @@ export default function App() {
       setIsDisabled(false);
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [addItem]);
 
   const handleQuickReply = async (reply) => {
     // Remove the last quick replies from display
